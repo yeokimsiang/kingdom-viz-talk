@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Claude did</title>
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#fffdf8; --ink:#1d1b16; --soft:#6b665c; --line:#ddd8cc;
+  --read:#7d9bb8; --edit:#c9892b; --run:#5f8f6b; --helper:#8a6fb3; --web:#3d9aa1; --tool:#9a958a; --ask:#b3a13c;
+  --bad:#c2402e; --flag:#1d1b16; --accent:#b8502f;
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Georgia,"Iowan Old Style","Times New Roman",serif}
+button,select,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:600;letter-spacing:.2px}
+header .who{color:var(--soft);font-size:13px}
+.ctl{margin-left:auto;display:flex;gap:10px;align-items:center;font:13px/1.3 system-ui,sans-serif}
+.ctl select,.ctl button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer}
+.ctl label{display:flex;gap:5px;align-items:center;color:var(--soft)}
+main{padding:18px 22px 80px;max-width:1280px;margin:0 auto}
+.sans{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.lede{font-size:22px;line-height:1.35;margin:6px 0 4px;max-width:900px}
+.lede b{color:var(--accent)}
+.sub{color:var(--soft);margin:0 0 18px;max-width:900px}
+.kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.kinds span{font:13px system-ui,sans-serif;border:1px solid var(--line);border-radius:999px;padding:3px 11px;background:var(--panel)}
+.kinds b{font-weight:650}
+.proj{border-top:1px solid var(--line);padding:14px 0 6px;display:grid;grid-template-columns:230px 1fr;gap:14px}
+.biz{font-size:18px;margin:26px 0 4px} .biz span{font:13px system-ui,sans-serif;color:var(--soft);margin-left:8px}
+.proj h2{font-size:16px;margin:0 0 2px}
+.proj .n{font:12.5px/1.4 system-ui,sans-serif;color:var(--soft)}
+.proj .n b{color:var(--ink)}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.tile{position:relative;border-radius:5px;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:0;overflow:hidden}
+.tile:hover,.tile:focus{outline:2px solid var(--accent);outline-offset:1px}
+.tile i{position:absolute;inset:auto 0 0 0;background:var(--bad);opacity:.85}
+.tile u{position:absolute;top:2px;right:3px;font:10px system-ui,sans-serif;color:var(--helper);text-decoration:none}
+.tile s{position:absolute;top:1px;left:3px;font:11px system-ui,sans-serif;color:var(--flag);text-decoration:none}
+.legend{font:12.5px/1.5 system-ui,sans-serif;color:var(--soft);margin:14px 0 0;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font:12.5px/1.4 system-ui,sans-serif;padding:7px 10px;border-radius:6px;max-width:340px;display:none;white-space:pre-line}
+.back{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font:14px system-ui,sans-serif}
+.chead h2{font-size:22px;margin:8px 0 2px}
+.turn{border-top:1px solid var(--line);padding:16px 0 12px;display:grid;grid-template-columns:52px 1fr;gap:10px}
+.turn .num{font:600 13px system-ui,sans-serif;color:var(--soft);padding-top:3px}
+.said{font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:860px}
+.said.sys{color:var(--soft);font-style:italic;font-size:14px}
+.more{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font:13px system-ui,sans-serif}
+.mom{display:inline-block;font:12.5px/1.4 system-ui,sans-serif;background:var(--bad);color:#fff;border-radius:4px;padding:2px 8px;margin:6px 6px 0 0}
+.mom.unsure{background:none;color:var(--bad);border:1px dashed var(--bad)}
+.ledger{font:13.5px/1.5 system-ui,sans-serif;margin:8px 0 6px;color:var(--ink)}
+.ledger em{font-style:normal;color:var(--soft)}
+.ledger .bad{color:var(--bad);font-weight:600}
+.strip{overflow-x:auto;padding:2px 0 4px}
+.strip svg{display:block}
+.strip rect{cursor:pointer}
+.strip rect:hover{stroke:var(--ink);stroke-width:1.5}
+.lane{font:11px system-ui,sans-serif;fill:var(--soft)}
+.reply{color:var(--soft);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:860px;border-left:2px solid var(--line);padding-left:10px;margin-top:6px}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(520px,92vw);background:var(--panel);border-left:1px solid var(--line);z-index:10;padding:18px 20px;overflow:auto;transform:translateX(102%);transition:transform .15s}
+aside.on{transform:none;box-shadow:-8px 0 30px rgba(0,0,0,.18)}
+aside h3{margin:0 0 4px;font-size:17px}
+aside .meta{font:12.5px system-ui,sans-serif;color:var(--soft);margin-bottom:10px}
+aside pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto}
+aside h4{font:600 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:14px 0 5px}
+aside .x{position:absolute;top:12px;right:14px;background:none;border:0;font-size:22px;cursor:pointer;color:var(--soft)}
+.nav{display:flex;gap:4px;font:13px system-ui,sans-serif}
+.nav button{background:none;border:1px solid transparent;border-radius:6px;padding:5px 11px;cursor:pointer;color:var(--soft)}
+.nav button.on{background:var(--panel);border-color:var(--line);color:var(--ink);font-weight:600}
+.jobrow{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:150px 1fr;gap:14px;cursor:pointer}
+.jobrow:hover h2{color:var(--accent)}
+.jobrow h2{font-size:16px;margin:0 0 3px}
+.jobrow .when{font:12.5px/1.5 system-ui,sans-serif;color:var(--soft)}
+.chip{display:inline-block;font:600 11.5px/1.5 system-ui,sans-serif;border-radius:999px;padding:1px 9px;border:1px solid var(--line);color:var(--soft);margin-right:5px;white-space:nowrap}
+.chip.ok{color:var(--run);border-color:var(--run)} .chip.bad{color:#fff;background:var(--bad);border-color:var(--bad)}
+.chip.warn{color:var(--edit);border-color:var(--edit)} .chip.none{border-style:dashed}
+.quote{font-size:19px;line-height:1.4;border-left:3px solid var(--accent);padding:2px 0 2px 14px;margin:10px 0 14px;max-width:880px}
+.path{display:flex;gap:0;margin:18px 0 8px;overflow-x:auto}
+.path a{flex:1;min-width:128px;text-decoration:none;color:inherit;border-top:3px solid var(--line);padding:8px 12px 4px 0;font:12.5px/1.4 system-ui,sans-serif;cursor:pointer}
+.path a b{display:block;font-size:13.5px} .path a span{color:var(--soft)}
+.path a.ok{border-color:var(--run)} .path a.bad{border-color:var(--bad)} .path a.warn{border-color:var(--edit)}
+.sec{border-top:1px solid var(--line);padding:18px 0 6px;scroll-margin-top:70px}
+.sec>h2{font-size:18px;margin:0 0 2px} .sec>.sub{margin-bottom:12px}
+table.plan{border-collapse:collapse;width:100%;font:13.5px/1.45 system-ui,sans-serif}
+table.plan th{text-align:left;font-weight:600;color:var(--soft);font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:4px 14px 6px 0;border-bottom:1px solid var(--line)}
+table.plan td{vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+table.plan td:first-child{width:44%}
+.hit{display:block;background:none;border:0;padding:1px 0;color:var(--accent);cursor:pointer;font:13px/1.4 system-ui,sans-serif;text-align:left}
+.hit.dead{color:var(--soft);cursor:default}
+.md{max-width:880px;font-size:15px} .md p{margin:6px 0} .md ul{margin:6px 0;padding-left:20px} .md li{margin:3px 0}
+.md code{font:12.5px ui-monospace,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.md blockquote{margin:6px 0;border-left:2px solid var(--line);padding-left:10px;color:var(--soft)}
+.md table{border-collapse:collapse;font:13px/1.4 system-ui,sans-serif;margin:6px 0} .md td,.md th{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+details{margin:6px 0} details>summary{cursor:pointer;font:600 14px system-ui,sans-serif;padding:4px 0}
+.kbar{display:flex;height:12px;border-radius:3px;overflow:hidden;max-width:520px;margin:6px 0 4px;background:var(--line)}
+.stretch{padding:8px 0 10px;font:13.5px/1.5 system-ui,sans-serif}
+.empty{color:var(--soft);padding:40px 0}
+:root{--calm:#a9a498; --hold:#e2622a}
+@media (prefers-color-scheme: dark){:root{--calm:#6d685d; --hold:#e76624}}
+.nowhead h2{font-size:21px;margin:6px 0 4px;max-width:60ch;line-height:1.3}
+.nowlegend{display:flex;flex-wrap:wrap;gap:5px 16px;font:12.5px system-ui,sans-serif;color:var(--soft);margin:10px 0 6px}
+.nowlegend span{display:inline-flex;align-items:center;gap:6px} .nowlegend b{color:var(--ink)}
+.sw{width:14px;height:9px;border-radius:2px;display:inline-block} .sw.calm{background:var(--calm)} .sw.hold{background:var(--hold)} .sw.hollow{border:1.6px solid var(--hold)}
+.mk{display:inline-block} .mk.ring{width:10px;height:10px;border:1.6px solid var(--ink);border-radius:50%} .mk.dot{width:10px;height:10px;background:var(--ink);border-radius:50%}
+.mk.tri{width:0;height:0;border-left:5.5px solid transparent;border-right:5.5px solid transparent;border-bottom:10px solid var(--ink)}
+#nowplot{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0 22px}
+#nowplot svg{display:block;min-width:820px;width:100%;height:auto}
+#nowplot text{font:11px ui-monospace,Consolas,monospace;fill:var(--soft)}
+#nowplot text.who{font:600 13px system-ui,sans-serif;fill:var(--ink)}
+#nowplot text.grp{text-transform:uppercase;letter-spacing:.06em}
+table.parts{border-collapse:collapse;font:13.5px system-ui,sans-serif;margin:6px 0 18px}
+table.parts td,table.parts th{text-align:left;padding:6px 18px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.parts th{color:var(--soft);font-weight:600} table.parts tr.need td{font-weight:600}
+@media (max-width:760px){.proj{grid-template-columns:1fr}.turn{grid-template-columns:1fr}}
+
+#navchats,#navjobs,.ctl{display:none!important} header{position:static} main{padding-bottom:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>What Claude did</h1><span class="who" id="who"></span>
+  <div class="nav"><button id="navnow">Now</button><button id="navchats" class="on">Chats</button><button id="navjobs">Jobs</button></div>
+  <div class="ctl">
+    <label>Period <select id="period"><option value="7">last 7 days</option><option value="30" selected>last 30 days</option><option value="0">everything</option></select></label>
+    <label><input type="checkbox" id="scripts"> show chats run by scripts and tests</label>
+  </div>
+</header>
+<main id="main"><p class="empty">Loading…</p></main>
+<aside id="side"><button class="x" id="close" aria-label="Close">×</button><div id="sidebody"></div></aside>
+<div id="tip"></div>
+<script>
+(() => {
+  let step = 0; const base = Date.now(), T = m => new Date(base + (step * 10 - 60 + m) * 6e4).toISOString(); // m: minutes on the strip, 0 to 60
+  const seg = (k, a, b) => [k, T(a), T(b)];
+  const A = (id, project, asked, done, state, segs, marks, helpers, last) => ({id, project, folder: "", business: "", asked, done, how: "chat", where: "server", live: true, stale_minutes: 0, state, segs, marks, helpers: helpers || [], last: {what: last, at: T(59)}});
+  const busy = t => ({kind: "busy", need: false, minutes: 0, text: t || "working"});
+  const reading = () => {
+    const a = [];
+    a.push(step < 2 ? A("a1", "Recipe app", "Make search forgive typos", "Typos in 20 test searches all find the dish", busy(), [seg("work", 4, 22), seg("quiet", 22, 26), seg("work", 26, 60)], [["refused", T(31), "force push"]], [{name: "read the search code", state: {text: "finished", at: T(18)}, segs: [seg("work", 9, 18)]}, {name: "try 20 test searches", state: {text: "working"}, segs: [seg("work", 40, 60)]}], "Edit: search.py")
+      : A("a1", "Recipe app", "Make search forgive typos", "Typos in 20 test searches all find the dish", {kind: "wait", need: true, minutes: 6, text: "waiting for you, 6 min"}, [seg("work", 0, 54), seg("wait", 54, 60)], [["sentback", T(44), "3 of 20 searches still fail"], ["pass", T(53)]], [{name: "try 20 test searches", state: {text: "finished", at: T(50)}, segs: [seg("work", 10, 50)]}], "Bash: run the 20 searches"));
+    if (step < 1) a.push(A("a2", "Allotment planner", "Draw the spring beds", "A plan I can print", {kind: "wait", need: true, minutes: 23, text: "waiting for you, 23 min"}, [seg("work", 2, 37), seg("wait", 37, 60)], [["pass", T(36)]], [], "Write: spring-beds.svg"));
+    else a.push(A("a2", "Allotment planner", "Yes, leave room for beans", "A plan I can print", busy(), [seg("wait", 0, Math.max(1, 52 - step * 10 + 10)), seg("work", Math.max(1, 62 - step * 10), 60)], [], [], "Edit: spring-beds.svg"));
+    a.push(A("a3", "Choir website", "Move the concert dates to one page", "Every date appears once", step < 3 ? busy() : {kind: "quiet", need: true, minutes: 14, text: "quiet for 14 min"}, step < 3 ? [seg("work", 12, 60)] : [seg("work", 0, 46), seg("quiet", 46, 60)], [["refused", T(48 - step * 10 + 6), "delete a folder"]].filter(m => new Date(m[1]) > new Date(T(0))), [], "Read: dates.html"));
+    a.push(A("a4", "Podcast notes", "Summarise episode 12", "One page, with times", {kind: "idle", need: false, minutes: 28 + step * 10, text: "answered " + (28 + step * 10) + " min ago"}, step < 3 ? [seg("work", 5 , 32 - step * 10 + 1 > 6 ? 32 - step * 10 : 7)] : [], [], [], "Write: ep12.md"));
+    const rank = {wait: 0, quiet: 0, busy: 1, idle: 2}; a.sort((x, y) => rank[x.state.kind] - rank[y.state.kind]);
+    return {now: T(60), window_minutes: 60, account: "demo", agents: a, parts: [
+      {name: "Records build", state: "ok", need: false, text: "fine", last_minutes: 12 + step * 10, next_minutes: Math.max(1, 48 - step * 10)},
+      {name: "Backup", state: step < 3 ? "ok" : "failed", need: step >= 3, text: step < 3 ? "fine" : "its last run failed", last_minutes: step < 3 ? 540 + step * 10 : 2, next_minutes: 900}]};
+  };
+  window.fetch = async u => ({ok: true, status: 200, json: async () => String(u).startsWith("/api/live") ? reading() : String(u).startsWith("/api/jobs") ? {jobs: []} : {account: "", chats: []}});
+  location.hash = "now";
+  window.DEMO = {next: () => { step = Math.min(3, step + 1); nowView(); return step; }, reset: () => { step = 0; nowView(); }};
+  addEventListener("message", e => { if (e.data === "next") DEMO.next(); if (e.data === "reset") DEMO.reset(); });
+})();
+</script>
+<script src="d3.min.js"></script>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NAMES = {stall:"work blocked", correction:"you had to correct Claude", overreach:"Claude went too far",
+  validation_failure:"wrong result passed as right", under_reach:"Claude stopped short", friction:"time or patience lost", drift:"Claude drifted off the job"};
+const KINDS = {read:"looked at files", edit:"changed files", run:"ran commands", helper:"helpers", web:"web and apps", ask:"asked you", tool:"other tools"};
+let DATA = null, CHAT = null;
+const tip = $("#tip");
+function showTip(e, text){ tip.textContent = text; tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px"; }
+function hideTip(){ tip.style.display = "none"; }
+const day = iso => new Date(iso).toLocaleDateString(undefined, {day:"numeric", month:"short"});
+const clock = iso => iso ? new Date(iso).toLocaleTimeString(undefined, {hour:"2-digit", minute:"2-digit"}) : "";
+const dur = m => m < 1 ? "under a minute" : m < 90 ? Math.round(m) + " min" : (m / 60).toFixed(1) + " hours";
+const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
+const plural = (n, w, ws) => n + " " + (n === 1 ? w : (ws || w + "s"));
+
+function shown(){
+  const days = +$("#period").value, scripts = $("#scripts").checked, since = days ? Date.now() - days * 864e5 : 0;
+  return DATA.chats.filter(c => (scripts || !c.script) && new Date(c.start).getTime() >= since);
+}
+
+function overview(){
+  CHAT = null; nav("chats"); history.replaceState(null, "", "#");
+  const chats = shown(), main = $("#main");
+  if (!chats.length){ main.innerHTML = '<p class="empty">No chats in this period.</p>'; return; }
+  const msgs = chats.reduce((a, c) => a + c.messages, 0), probs = chats.reduce((a, c) => a + sum(c.problems) + c.flags, 0);
+  const helpers = chats.reduce((a, c) => a + c.helpers, 0), steps = chats.reduce((a, c) => a + c.steps, 0);
+  const kinds = {}; chats.forEach(c => Object.entries(c.problems).forEach(([k, v]) => kinds[k] = (kinds[k] || 0) + v));
+  const flags = chats.reduce((a, c) => a + c.flags, 0);
+  const rate = msgs ? (100 * probs / msgs).toFixed(0) : "0";
+  const by = {}; chats.forEach(c => (by[c.project] = by[c.project] || []).push(c));
+  const projects = Object.entries(by).map(([name, cs]) => ({name, cs, biz: cs[0].business || "", probs: cs.reduce((a, c) => a + sum(c.problems) + c.flags, 0),
+    msgs: cs.reduce((a, c) => a + c.messages, 0), use: cs.reduce((a, c) => a + c.use, 0)})).sort((a, b) => (b.biz ? 1 : 0) - (a.biz ? 1 : 0) || a.biz.localeCompare(b.biz) || b.probs - a.probs || b.cs.length - a.cs.length);
+  let bizShown = null;
+  const totalUse = projects.reduce((a, p) => a + p.use, 0) || 1;
+  let h = `<p class="lede">In ${plural(chats.length, "chat")} you sent ${plural(msgs, "message")}. Claude took ${steps.toLocaleString()} steps and started ${plural(helpers, "helper")}. Something went wrong <b>${rate} times per 100 of your messages</b>.</p>
+  <p class="sub">Each square below is one chat. Bigger means more steps. The red fill shows how much of the chat went wrong; click a square to see what Claude did, message by message.</p>
+  <div class="kinds">${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span><b>${v}</b> ${esc(NAMES[k] || k)}</span>`).join("")}${flags ? `<span><b>${flags}</b> flagged by you</span>` : ""}</div>`;
+  for (const p of projects){
+    if (p.biz !== bizShown && (p.biz || bizShown)){
+      const ps = projects.filter(q => q.biz === p.biz), add = k => ps.reduce((a, q) => a + q[k], 0);
+      h += p.biz ? `<h2 class="biz">${esc(p.biz)} <span>your business · ${plural(ps.length, "project")} · ${add("probs")} problems in ${add("msgs")} messages</span></h2>` : `<h2 class="biz">Everything else</h2>`;
+    }
+    bizShown = p.biz;
+    h += `<section class="proj"><div><h2>${esc(p.name)}</h2><div class="n"><b>${p.cs.length}</b> chats · <b>${p.probs}</b> problems in ${p.msgs} messages · ${Math.round(100 * p.use / totalUse)}% of the allowance used here</div></div><div class="tiles">`;
+    for (const c of p.cs){
+      const size = Math.round(Math.max(16, Math.min(64, 10 + Math.sqrt(c.steps) * 4.2)));
+      const bad = sum(c.problems) + c.flags, share = c.messages ? Math.min(1, bad / c.messages) : (bad ? 1 : 0);
+      h += `<button class="tile" data-id="${esc(c.id)}" style="width:${size}px;height:${size}px">${bad ? `<i style="height:${Math.max(12, Math.round(share * 100))}%"></i>` : ""}${c.helpers ? `<u>${c.helpers}</u>` : ""}${c.flags ? "<s>⚑</s>" : ""}</button>`;
+    }
+    h += "</div></section>";
+  }
+  h += `<div class="legend"><span><span class="sw" style="background:var(--bad)"></span>share of your messages where something went wrong</span><span style="color:var(--helper)">small number: helpers started</span><span>⚑ you flagged it</span><span>Problems are found by a model reading each chat, so the count moves a little from run to run.</span></div>`;
+  main.innerHTML = h;
+  const idx = Object.fromEntries(chats.map(c => [c.id, c]));
+  main.querySelectorAll(".tile").forEach(b => {
+    const c = idx[b.dataset.id];
+    const bad = Object.entries(c.problems).map(([k, v]) => `${v} × ${NAMES[k] || k}`).join("\n");
+    const text = `${day(c.start)} ${clock(c.start)} · ${dur(c.minutes)} · on the ${c.where}\n${plural(c.messages, "message")}, ${plural(c.steps, "step")}, ${plural(c.helpers, "helper")}${c.model ? " · " + c.model : ""}${c.errors ? "\n" + plural(c.errors, "step") + " failed" : ""}${bad ? "\n" + bad : ""}${c.flags ? "\nflagged by you: " + c.flags : ""}${c.script ? "\n(run by a script or a test)" : ""}`;
+    b.onmousemove = e => showTip(e, text); b.onmouseleave = hideTip; b.onfocus = () => b.title = text;
+    b.onclick = () => { hideTip(); openChat(c.id); };
+  });
+}
+
+function ledger(t){
+  const all = [], walk = (steps, by) => steps.forEach(s => { all.push({...s, by}); if (s.helper) walk(s.helper.steps, s.helper.type); });
+  walk(t.steps, null);
+  if (!all.length) return "<em>Claude answered without using any tools.</em>";
+  const of = k => all.filter(s => s.kind === k), names = ss => [...new Set(ss.map(s => s.label).filter(Boolean))];
+  const parts = [], failed = all.filter(s => s.error && !s.refused).length, refused = all.filter(s => s.refused).length;
+  const ed = names(of("edit")), rd = names(of("read"));
+  if (ed.length) parts.push(`changed ${plural(ed.length, "file")} <em>(${esc(ed.slice(0, 4).join(", "))}${ed.length > 4 ? ", …" : ""})</em>`);
+  if (rd.length) parts.push(`looked at ${plural(rd.length, "file or search", "files or searches")}`);
+  if (of("run").length) parts.push(`ran ${plural(of("run").length, "command")}`);
+  if (of("web").length) parts.push(`used the web or an app ${plural(of("web").length, "time")}`);
+  const hs = t.steps.concat(all.filter(s => s.by)).filter(s => s.helper);
+  if (hs.length) parts.push(`started ${plural(hs.length, "helper")} <em>(${esc(hs.slice(0, 3).map(s => s.label || s.helper.type).join("; "))}${hs.length > 3 ? "; …" : ""})</em>`);
+  if (of("ask").length) parts.push(`asked you ${plural(of("ask").length, "question")}`);
+  let out = "For this message Claude " + (parts.join(", ") || `used ${plural(all.length, "tool")}`) + ".";
+  if (failed) out += ` <span class="bad">${plural(failed, "step")} failed.</span>`;
+  if (refused) out += ` <span class="bad">${plural(refused, "step")} refused by a safety check or by you.</span>`;
+  return out;
+}
+
+function strip(t, ti){
+  const lanes = [{name: "Claude", items: []}], H = 16, GAP = 6, PAD = 62;
+  const w = s => { const ms = Math.max(0, new Date(s.end) - new Date(s.start)); return Math.max(5, Math.min(70, 5 + Math.sqrt(ms / 1000) * 5)); };
+  let x = PAD;
+  const place = (steps, lane, x0, path) => { let cx = x0;
+    steps.forEach((s, i) => { const ww = w(s), p = path.concat(i); lanes[lane].items.push({s, x: cx, w: ww, p});
+      if (s.helper){ lanes.push({name: s.helper.type, items: [], from: cx, lane}); const li = lanes.length - 1;
+        const end = place(s.helper.steps, li, cx, p.concat("h")); lanes[li].end = end; }
+      cx += ww + 1.5; });
+    return cx; };
+  x = place(t.steps, 0, PAD, []);
+  if (!lanes[0].items.length) return "";
+  const width = Math.max(x, ...lanes.map(l => l.end || 0)) + 10, height = lanes.length * (H + GAP) + 2;
+  let g = "";
+  lanes.forEach((l, li) => { const y = li * (H + GAP);
+    g += `<text class="lane" x="0" y="${y + 12}">${esc(l.name.slice(0, 9))}</text>`;
+    if (li){ g += `<path d="M${l.from + 2} ${l.lane * (H + GAP) + H} V${y + H / 2} H${l.from + 6}" fill="none" stroke="var(--helper)" stroke-width="1.2"/>`;
+      g += `<rect x="${l.from + 6}" y="${y + H / 2 - .5}" width="${Math.max(0, (l.end || l.from) - l.from - 6)}" height="1" fill="var(--line)" style="pointer-events:none"/>`; }
+    l.items.forEach(it => { const s = it.s, c = s.error || s.refused ? "var(--bad)" : `var(--${s.kind})`;
+      g += `<rect x="${it.x.toFixed(1)}" y="${y}" width="${it.w.toFixed(1)}" height="${H}" rx="2" fill="${c}" data-t="${ti}" data-p="${it.p.join(".")}"/>`; });
+  });
+  return `<div class="strip"><svg width="${Math.ceil(width)}" height="${height}" role="img" aria-label="Steps Claude took for this message, in order; helpers on their own rows">${g}</svg></div>`;
+}
+
+function stepAt(ti, path){ let steps = CHAT.turns[ti].steps, s = null;
+  for (const k of path.split(".")){ if (k === "h") steps = s.helper.steps; else s = steps[+k]; } return s; }
+
+function openStep(ti, path){
+  const s = stepAt(ti, path), ms = Math.max(0, new Date(s.end) - new Date(s.start));
+  let h = `<h3>${esc(s.label || s.tool)}</h3><div class="meta">${esc(KINDS[s.kind] || s.kind)} · tool: ${esc(s.tool)} · ${clock(s.start)} · took ${ms < 1000 ? "under a second" : ms < 9e4 ? Math.round(ms / 1000) + " seconds" : dur(ms / 6e4)}${s.error ? ' · <b style="color:var(--bad)">failed</b>' : ""}${s.refused ? ' · <b style="color:var(--bad)">refused</b>' : ""}</div>`;
+  if (s.helper) h += `${s.helper.said ? `<h4>What the helper reported back</h4><pre>${esc(s.helper.said)}</pre>` : ""}<div class="meta">${esc(s.helper.type)}${s.helper.model ? " on " + esc(s.helper.model) : ""} · ${plural(s.helper.steps.length, "step")} of its own${s.helper.finished || s.output ? "" : " · did not finish"}</div>`;
+  h += `<h4>What Claude asked for</h4><pre>${esc(s.input)}</pre><h4>What came back</h4><pre>${esc(s.output || "(nothing)")}</pre><div class="meta">Long texts are cut short, and anything that looks like a key or password is hidden.</div>`;
+  $("#sidebody").innerHTML = h; $("#side").classList.add("on");
+}
+
+async function openChat(id, turn, fromJob){
+  nav("chats"); const main = $("#main"); main.innerHTML = '<p class="empty">Loading the chat…</p>'; scrollTo(0, 0);
+  const r = await fetch("/api/chat?id=" + encodeURIComponent(id)); const c = await r.json();
+  if (!r.ok){ main.innerHTML = `<button class="back" id="back">← All chats</button><p class="empty">This chat's full record isn't on this machine (${esc(c.error || "")}).</p>`; $("#back").onclick = overview; return; }
+  CHAT = c; history.replaceState(null, "", "#" + id);
+  const meta = DATA.chats.find(x => x.id === id) || {};
+  const mom = {}; c.moments.forEach(m => (mom[m.turn] = mom[m.turn] || []).push(m));
+  const counted = c.moments.filter(m => m.counted).length;
+  let h = `<button class="back" id="back">← All chats</button><div class="chead"><h2>${esc(c.project)}</h2>
+    <p class="sub">${day(c.start)}, ${clock(c.start)} to ${day(c.end) === day(c.start) ? "" : day(c.end) + ", "}${clock(c.end)} on the ${esc(c.where)} · ${plural(c.turns.filter(t => t.from === "owner").length, "message")} from you · ${plural(meta.steps || 0, "step")} · ${plural(meta.helpers || 0, "helper")} · ${counted ? `<b style="color:var(--bad)">${plural(counted, "problem")} found</b>` : "no problems found"}</p></div>
+    <div class="legend" style="margin:0 0 6px">${Object.entries(KINDS).map(([k, v]) => `<span><span class="sw" style="background:var(--${k})"></span>${v}</span>`).join("")}<span><span class="sw" style="background:var(--bad)"></span>failed or refused</span><span>Bars are in the order things happened; longer steps are wider. Click a bar for the detail.</span></div>`;
+  c.turns.forEach((t, i) => {
+    const long = t.said.length > 420, sys = t.from !== "owner";
+    h += `<section class="turn" id="t${i}"><div class="num">${sys ? "auto" : "You"}<br>${clock(t.start)}</div><div>
+      <div class="said${sys ? " sys" : ""}" data-full="${esc(t.said)}">${esc(long ? t.said.slice(0, 420) + "…" : t.said) || "<em>(no text)</em>"}</div>${long ? '<button class="more">show all</button>' : ""}
+      <div>${(mom[t.n] || []).map(m => `<span class="mom${m.counted ? "" : " unsure"}" title="${esc(m.what)}">${esc(NAMES[m.kind] || m.kind)}${m.helper ? " (in a helper)" : ""}${m.counted ? "" : " (unsure)"}</span>`).join("")}</div>
+      ${(mom[t.n] || []).map(m => `<div class="ledger"><span class="bad">What went wrong:</span> ${esc(m.what)}</div>`).join("")}
+      <div class="ledger">${ledger(t)}</div><div class="holder" data-i="${i}"></div>
+      ${t.replies.length ? `<div class="reply" data-full="${esc(t.replies[t.replies.length - 1])}">${esc(t.replies[t.replies.length - 1].slice(0, 500))}${t.replies[t.replies.length - 1].length > 500 ? "…" : ""}</div>${t.replies[t.replies.length - 1].length > 500 ? '<button class="more">show all</button>' : ""}` : ""}
+    </div></section>`;
+  });
+  main.innerHTML = h;
+  $("#back").onclick = fromJob ? () => openJob(fromJob) : overview; if (fromJob) $("#back").textContent = "← Back to the job";
+  if (turn != null){ const i = c.turns.findIndex(x => x.n === turn); const el = document.getElementById("t" + i); if (el){ el.scrollIntoView(); el.style.background = "var(--panel)"; } }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ const i = +e.target.dataset.i; e.target.innerHTML = strip(c.turns[i], i); io.unobserve(e.target); } }), {rootMargin: "600px"});
+  main.querySelectorAll(".holder").forEach(el => io.observe(el));
+  main.onclick = e => { const r = e.target.closest("rect[data-p]"); if (r) return openStep(+r.dataset.t, r.dataset.p);
+    if (e.target.classList.contains("more")){ const el = e.target.previousElementSibling; el.textContent = el.dataset.full; e.target.remove(); } };
+  main.onmousemove = e => { const r = e.target.closest && e.target.closest("rect[data-p]"); if (!r) return hideTip();
+    const s = stepAt(+r.dataset.t, r.dataset.p); showTip(e, (s.label || s.tool) + "\n" + (KINDS[s.kind] || s.kind) + (s.error ? " · failed" : "") + (s.refused ? " · refused" : "")); };
+}
+
+
+let JOBS = null;
+function nav(which){ if (which !== "now") stopNow(); $("#navnow").classList.toggle("on", which === "now"); $("#navchats").classList.toggle("on", which === "chats"); $("#navjobs").classList.toggle("on", which === "jobs");
+  document.querySelector(".ctl").style.visibility = which === "chats" ? "visible" : "hidden"; }
+const inline = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+function md(text){
+  const out = []; let list = false, table = false;
+  const close = () => { if (list){ out.push("</ul>"); list = false; } if (table){ out.push("</table>"); table = false; } };
+  for (const raw of String(text || "").split("\n")){
+    const l = raw.trimEnd();
+    if (/^\s*\|/.test(l)){ if (/^\s*\|[\s:|-]+\|?\s*$/.test(l)) continue; if (!table){ close(); out.push("<table>"); table = true; }
+      out.push("<tr>" + l.trim().replace(/^\||\|$/g, "").split(/\|(?=(?:[^`]*`[^`]*`)*[^`]*$)/).map(c => `<td>${inline(c.trim())}</td>`).join("") + "</tr>"); continue; }
+    if (/^\s*(-|\d+\.)\s+/.test(l)){ if (!list){ close(); out.push("<ul>"); list = true; } out.push(`<li>${inline(l.replace(/^\s*(-|\d+\.)\s+/, ""))}</li>`); continue; }
+    close();
+    if (/^>/.test(l)) out.push(`<blockquote>${inline(l.replace(/^>\s?/, ""))}</blockquote>`);
+    else if (/^#+\s/.test(l)) out.push(`<p><b>${inline(l.replace(/^#+\s/, ""))}</b></p>`);
+    else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+  }
+  close(); return `<div class="md">${out.join("")}</div>`;
+}
+const jobState = j => j.reported ? ["ok", "reported"] : j.agreed ? ["warn", "no report yet"] : ["none", "notes only"];
+
+async function jobsList(){
+  CHAT = null; nav("jobs"); history.replaceState(null, "", "#jobs"); const main = $("#main");
+  main.innerHTML = '<p class="empty">Loading the jobs…</p>';
+  try { JOBS = (await (await fetch("/api/jobs")).json()).jobs; } catch (e) { main.innerHTML = '<p class="empty">The jobs could not be loaded.</p>'; return; }
+  if (!JOBS.length){ main.innerHTML = '<p class="empty">No handed-over jobs yet in this account.</p>'; return; }
+  const done = JOBS.filter(j => j.reported).length, parked = JOBS.reduce((a, j) => a + j.parked, 0);
+  let h = `<p class="lede">${plural(JOBS.length, "job")} handed over. <b>${done}</b> ended with a report, and Claude skipped ${plural(parked, "step")} instead of stopping to ask.</p>
+  <p class="sub">A job is work Claude ran from a written agreement. Open one to see what was agreed and approved beside what the record shows was done.</p>`;
+  for (const j of JOBS){ const [cls, word] = jobState(j);
+    h += `<section class="jobrow" data-name="${esc(j.name)}"><div class="when">${j.changed ? day(j.changed) + ", " + clock(j.changed) : ""}<br><span class="chip ${cls}">${word}</span>${j.parked ? `<span class="chip warn">${j.parked} skipped</span>` : ""}</div>
+      <div><h2>${esc(j.name)}</h2><div class="said" style="font-size:15px">${esc(j.request || "(no request written down)")}</div>${j.outcome ? `<div class="reply">${esc(j.outcome)}</div>` : ""}</div></section>`; }
+  main.innerHTML = h;
+  main.onclick = e => { const r = e.target.closest(".jobrow"); if (r) openJob(r.dataset.name); };
+  main.onmousemove = null;
+}
+
+function hitButton(h){ return `<button class="hit" data-chat="${esc(h.chat)}" data-turn="${h.turn}">${h.refused ? "refused: " : h.error ? "failed: " : ""}${esc(h.what)} <span style="color:var(--soft)">· ${clock(h.start)}</span></button>`; }
+
+async function openJob(name){
+  CHAT = null; nav("jobs"); const main = $("#main"); main.innerHTML = '<p class="empty">Loading the job…</p>'; scrollTo(0, 0);
+  const r = await fetch("/api/job?name=" + encodeURIComponent(name)); const j = await r.json();
+  if (!r.ok){ main.innerHTML = '<button class="back" id="back">← All jobs</button><p class="empty">This job is not in this account.</p>'; $("#back").onclick = jobsList; return; }
+  history.replaceState(null, "", "#job/" + name);
+  const pl = j.plan, L = j.list, fails = pl.checks.filter(c => c.result === "fail").length, partial = pl.checks.filter(c => c.result && c.result !== "pass" && c.result !== "fail").length;
+  const steps = j.chats.reduce((a, c) => a + c.steps, 0), helpers = j.chats.reduce((a, c) => a + c.helpers.length, 0);
+  const over = pl.approved.filter(a => a.state === "over").length, sec = s => (j.report.find(x => x.title.toLowerCase().startsWith(s)) || {}).text || "";
+  const station = (id, cls, title, fact) => `<a class="${cls}" data-go="${id}"><b>${title}</b><span>${fact}</span></a>`;
+  let h = `<button class="back" id="back">← All jobs</button><div class="chead"><h2>${esc(j.name)}</h2></div>
+  <div class="quote">${esc(j.request || "(no request written down)")}</div>
+  <div class="path sans">
+    ${station("s-agree", j.agreed ? "ok" : "", "1 Agreed", j.agreed ? "written agreement" : "no agreement on file")}
+    ${station("s-plan", L ? "ok" : "", "2 Approved", L ? `${plural(L.entries.length, "thing")} approved in one go${L.made ? ", " + clock(L.made) : ""}` : "nothing approved in advance")}
+    ${station("s-work", j.chats.length ? "ok" : "", "3 Worked", j.chats.length ? `${plural(steps, "step")}, ${plural(helpers, "helper")}` : "no step record in this account")}
+    ${station("s-plan", j.parked.length || pl.refused.length ? "warn" : "ok", "4 Skipped or stopped", `${j.parked.length} skipped, ${pl.refused.length} refused`)}
+    ${station("s-plan", fails || over ? "bad" : partial ? "warn" : pl.checks.length ? "ok" : "", "5 Checked", pl.checks.length ? `${pl.checks.length - fails - partial} passed, ${fails} failed${partial ? ", " + partial + " partly" : ""}` : "no checks listed")}
+    ${station("s-report", j.reported ? "ok" : "warn", "6 Reported", j.reported ? "run report written" : "no report yet")}
+  </div>
+  <section class="sec" id="s-plan"><h2>The plan against what the record shows</h2>
+  <p class="sub">Left: what the job's own files say was approved. Right: the recorded steps that used it. ${pl.recorded ? "Click a step to see it in its chat." : "<b>This account holds no step record for this job</b>, so the right side can only show what Claude's report says."}</p>
+  <table class="plan"><tr><th>Approved in advance</th><th>What the record shows</th></tr>`;
+  const words = {used: ["ok", "used"], "not used": ["none", "not used"], over: ["bad", "used more than approved"], "no record": ["none", "no record here"]};
+  pl.approved.forEach((a, i) => { const [cls, w] = words[a.state] || ["none", a.state]; const good = a.steps.filter(s => !s.refused).length;
+    h += `<tr><td>${esc(a.words)}</td><td><span class="chip ${cls}">${w}${a.state === "used" || a.state === "over" ? " " + good + (a.kind === "write" ? "" : " of " + a.allowed) : ""}</span>${a.steps.map(hitButton).join("")}${!pl.recorded && pl.claimed_use[i] ? `<span class="hit dead">Claude's report: ${esc(pl.claimed_use[i])}</span>` : ""}</td></tr>`; });
+  if (!pl.approved.length) h += `<tr><td colspan="2" style="color:var(--soft)">Nothing was approved in advance for this job.</td></tr>`;
+  h += `</table>`;
+  if (pl.checks.length){ h += `<table class="plan" style="margin-top:18px"><tr><th>What done looks like</th><th>Result, as Claude's report states it</th></tr>`;
+    pl.checks.forEach(c => { const cls = c.result === "pass" ? "ok" : c.result === "fail" ? "bad" : "warn";
+      h += `<tr><td>${inline(c.check)}</td><td><span class="chip ${cls}">${esc(c.result || "not stated")}</span><span style="color:var(--soft)">${inline(c.evidence)}</span></td></tr>`; });
+    h += `</table><p class="sub" style="margin-top:6px;font-size:13px">These results are Claude's own account. This page has not checked them.</p>`; }
+  h += `<table class="plan" style="margin-top:18px"><tr><th>Skipped instead of stopping to ask (${j.parked.length})</th></tr>${j.parked.map(x => `<tr><td style="width:auto">${inline(x)}</td></tr>`).join("") || `<tr><td style="color:var(--soft);width:auto">Nothing was skipped.</td></tr>`}</table>`;
+  if (pl.recorded) h += `<table class="plan" style="margin-top:18px"><tr><th>Stopped by the safety rails (${pl.refused.length})</th></tr>${pl.refused.map(x => `<tr><td style="width:auto">${hitButton(x)}</td></tr>`).join("") || `<tr><td style="color:var(--soft);width:auto">No step was refused.</td></tr>`}</table>`;
+  if (L && L.never.length) h += `<details><summary>Never done without you in this job (${L.never.length})</summary><div class="md"><ul>${L.never.map(n => `<li>${esc(n.what || "")} <span style="color:var(--soft)">→ ${esc(n.instead || "")}</span></li>`).join("")}</ul></div></details>`;
+  h += `</section><section class="sec" id="s-work"><h2>Where it happened</h2><p class="sub">The stretch of each chat in which this job's folder was used.</p>`;
+  if (!j.chats.length) h += `<p class="sub">No chat in this account's records used this job's folder. The job may have run in the other account, or its chat has not been recorded yet.</p>`;
+  for (const c of j.chats){ const total = c.steps || 1;
+    h += `<div class="stretch"><b>${esc(c.project)}</b> on the ${esc(c.where)} · ${c.start ? day(c.start) + ", " + clock(c.start) + " to " + clock(c.end) : ""} · ${plural(c.steps, "step")}${c.errors ? `, <span style="color:var(--bad)">${c.errors} failed</span>` : ""}${c.refused ? `, <span style="color:var(--bad)">${c.refused} refused</span>` : ""}
+      <div class="kbar" title="${Object.entries(c.kinds).map(([k, v]) => v + " " + (KINDS[k] || k)).join(", ")}">${Object.entries(c.kinds).map(([k, v]) => `<i style="width:${100 * v / total}%;background:var(--${k})"></i>`).join("")}</div>
+      ${Object.entries(c.kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} ${esc(KINDS[k] || k)}`).join(" · ")}
+      ${c.helpers.map(x => `<div style="color:var(--helper)">helper (${esc(x.type)}${x.model ? ", " + esc(x.model) : ""}): ${esc(x.what)} · ${plural(x.steps, "step")}${x.finished ? "" : " · did not finish"}</div>`).join("")}
+      ${c.open ? `<button class="hit" data-chat="${esc(c.id)}" data-turn="${c.first}">Open this stretch of the chat →</button>` : `<span class="hit dead">The chat's full record is not on this machine.</span>`}</div>`; }
+  h += `</section><section class="sec"><h2>Progress notes (${j.progress.length})</h2>${j.progress.map((s, i) => `<details${i === j.progress.length - 1 ? " open" : ""}><summary>${esc(s.title)}</summary>${md(s.text)}</details>`).join("") || '<p class="sub">None written.</p>'}</section>
+  <section class="sec" id="s-report"><h2>The report</h2>${j.reported ? md(sec("outcome")) + j.report.filter(s => s.title && !/^(outcome|acceptance checks)/i.test(s.title)).map(s => `<details><summary>${esc(s.title)}</summary>${md(s.text)}</details>`).join("") : '<p class="sub">No report has been written for this job.</p>'}</section>
+  <section class="sec" id="s-agree"><h2>The agreement</h2>${j.agreed ? j.agreement.filter(s => s.title).map(s => `<details><summary>${esc(s.title)}</summary>${md(s.text)}</details>`).join("") : '<p class="sub">No written agreement is on file for this job.</p>'}
+  ${j.checks ? `<details><summary>Overstep check</summary><div class="md"><p>${esc(j.checks)}</p></div></details>` : ""}${j.other_files.length ? `<p class="sub" style="font-size:13px">Other files in the job's folder: ${j.other_files.map(esc).join(", ")}</p>` : ""}</section>`;
+  main.innerHTML = h;
+  $("#back").onclick = jobsList; main.onmousemove = null;
+  main.onclick = e => { const g = e.target.closest("[data-go]"); if (g){ const el = document.getElementById(g.dataset.go); if (el) el.scrollIntoView({behavior: "smooth"}); return; }
+    const b = e.target.closest(".hit[data-chat]"); if (b) openChat(b.dataset.chat, +b.dataset.turn, name); };
+}
+$("#close").onclick = () => $("#side").classList.remove("on");
+let NOWTIMER = null;
+const NOW_EVERY = 20;   // seconds between readings
+function stopNow(){ if (NOWTIMER){ clearInterval(NOWTIMER); NOWTIMER = null; } }
+function nowView(){
+  CHAT = null; nav("now"); history.replaceState(null, "", "#now"); stopNow();
+  $("#main").innerHTML = '<p class="empty">Reading who is running…</p>';
+  const read = async () => {
+    if (location.hash !== "#now"){ stopNow(); return; }
+    try { board(await (await fetch("/api/live")).json()); }
+    catch (e) { $("#main").innerHTML = '<p class="empty">The live reading could not be loaded. The last one may be out of date.</p>'; }
+  };
+  read(); NOWTIMER = setInterval(read, NOW_EVERY * 1000);
+}
+const agentName = a => { const n = /general/i.test(a.project) && a.folder ? a.project + " · " + a.folder : a.project;
+  return a.business && !n.startsWith(a.business) ? a.business + " · " + n : n; };
+function board(d){
+  const main = $("#main"), A = d.agents || [], P = d.parts || [];
+  const need = A.filter(a => a.state.need), busy = A.filter(a => a.state.kind === "busy"), idle = A.filter(a => a.state.kind === "idle");
+  const lateParts = P.filter(p => p.need);
+  const says = need.map(a => agentName(a) + (a.state.kind === "wait" && !a.live ? " was waiting for you when last heard, " + dur(a.stale_minutes) + " ago"
+      : (a.state.kind === "wait" ? " has been waiting for you for " : " has been quiet for ") + dur(a.state.minutes)))
+    .concat(lateParts.map(p => "the " + p.name.toLowerCase() + (p.state === "failed" ? " failed on its last run" : " is late")));
+  const head = !A.length ? "Nothing has run in the last hour, and nothing is waiting."
+    : plural(busy.length, "agent is", "agents are") + " working. " + (says.length ? says.join("; ") + "." : "Nothing needs you.").replace(/^./, c => c.toUpperCase());
+  const stale = A.some(a => !a.live);
+  let h = `<div class="nowhead"><h2>${esc(head)}</h2>
+    <p class="sub">Read at ${esc(new Date(d.now).toLocaleTimeString())}, and again every ${NOW_EVERY} seconds. Chats on your server are read as they happen.${stale ? " Laptop chats are read as of their last copy; each says how old that is." : ""}</p>
+    <div class="nowlegend"><span><i class="sw calm"></i>working</span><span><i class="sw hold"></i>waiting for your reply</span><span><i class="sw hollow"></i>quiet: a step under way, nothing new</span>
+      <span><i class="mk ring"></i>checker passed an answer</span><span><i class="mk dot"></i>checker sent an answer back</span><span><i class="mk tri"></i>a step was refused</span><span><b>→</b> needs you now</span></div></div>
+    <div id="nowplot"></div>`;
+  h += `<div class="sec"><h2>The system's own parts</h2><p class="sub">Your server's scheduled parts for this account, as the server reports them.</p>` +
+    (P.length ? `<table class="parts">` + P.map(p => `<tr class="${p.need ? "need" : ""}"><td>${p.need ? "→ " : ""}${esc(p.name)}</td><td>${esc(p.text)}</td><td>${p.last_minutes == null ? "has not run" : "ran " + dur(p.last_minutes) + " ago"}</td><td>${p.next_minutes == null ? "" : p.next_minutes >= 0 ? "next in " + dur(p.next_minutes) : ""}</td></tr>`).join("") + `</table>`
+      : `<p class="empty" style="padding:8px 0">No scheduled parts could be read on this machine.</p>`) + `</div>`;
+  h += `<details><summary>The same thing as a table</summary><table class="parts"><tr><th>Who</th><th>Kind</th><th>Asked</th><th>Finish line</th><th>State</th><th>Last step</th></tr>` +
+    A.map(a => `<tr class="${a.state.need ? "need" : ""}"><td>${esc(agentName(a))}</td><td>${esc(a.how)} · ${esc(a.where)}${a.live ? "" : " · heard " + dur(a.stale_minutes) + " ago"}</td><td>${esc(a.asked)}</td><td>${esc(a.done || "")}</td><td>${esc(a.state.text)}</td><td>${a.last ? esc(a.last.what) + " · " + clock(a.last.at) : ""}</td></tr>`).join("") + `</table></details>`;
+  main.innerHTML = h;
+  if (!A.length || typeof d3 === "undefined"){ if (A.length) $("#nowplot").innerHTML = '<p class="empty" style="padding:8px 0">The chart library did not load, so only the table is shown. Open the table below.</p>'; return; }
+
+  const rows = []; const H0 = {group: 28, agent: 36, helper: 17};
+  [["Needs you", need], ["Working", busy], ["Answered in the last hour", idle]].forEach(([title, list]) => {
+    if (!list.length) return; rows.push({type: "group", title});
+    list.forEach(a => { rows.push({type: "agent", a}); a.helpers.forEach(hp => rows.push({type: "helper", hp, a})); });
+  });
+  let y = 30; rows.forEach(r => { r.y = y; y += H0[r.type]; });
+  const W = 1100, left = 280, right = 870, H = y + 8, t1 = new Date(d.now), t0 = new Date(t1 - d.window_minutes * 6e4);
+  const x = d3.scaleTime([t0, t1], [left, right]);
+  const svg = d3.select("#nowplot").append("svg").attr("viewBox", [0, 0, W, H]).attr("role", "img")
+    .attr("aria-label", "One strip per agent over the last hour, those that need you first. The table below holds the same information.");
+  const ticks = d3.range(0, d.window_minutes + 1, 10).map(m => new Date(+t0 + m * 6e4));
+  svg.append("g").selectAll("line").data(ticks).join("line").attr("x1", x).attr("x2", x).attr("y1", 24).attr("y2", H - 8).attr("stroke", (t, i) => i === ticks.length - 1 ? "var(--ink)" : "var(--line)");
+  svg.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick").attr("x", x).attr("y", 16).attr("text-anchor", "middle").text((t, i) => i === ticks.length - 1 ? "now" : clock(t.toISOString()));
+  const cutTo = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+  const g = svg.append("g").selectAll("g").data(rows).join("g").attr("transform", r => "translate(0," + r.y + ")");
+  g.filter(r => r.type === "group").append("line").attr("x1", 0).attr("x2", W).attr("y1", 5).attr("y2", 5).attr("stroke", "var(--line)");
+  g.filter(r => r.type === "group").append("text").attr("class", "grp").attr("x", 0).attr("y", 20).text(r => r.title);
+  const ag = g.filter(r => r.type === "agent");
+  ag.append("text").attr("class", "who").attr("x", 0).attr("y", 14).text(r => cutTo(agentName(r.a), 38));
+  ag.append("text").attr("class", "tick").attr("x", 0).attr("y", 28).text(r => cutTo("asked: " + (r.a.asked || "(nothing typed)"), 44));
+  g.filter(r => r.type === "helper").append("text").attr("class", "tick").attr("x", 14).attr("y", 12).text(r => cutTo("↳ " + r.hp.name, 40));
+  const mid = r => r.type === "agent" ? 14 : 8, thick = r => r.type === "agent" ? 10 : 5;
+  g.filter(r => r.type !== "group").each(function (r) {
+    const segs = r.type === "agent" ? r.a.segs : r.hp.segs;
+    d3.select(this).selectAll("rect.seg").data(segs).join("rect").attr("class", "seg")
+      .attr("x", s => x(new Date(s[1]))).attr("y", mid(r) - thick(r) / 2).attr("height", thick(r)).attr("rx", 2)
+      .attr("width", s => Math.max(2, x(new Date(s[2])) - x(new Date(s[1])) - 1))
+      .attr("fill", s => s[0] === "quiet" ? "none" : s[0] === "wait" ? "var(--hold)" : "var(--calm)")
+      .attr("stroke", s => s[0] === "quiet" ? "var(--hold)" : null).attr("stroke-width", 1.6);
+    if (r.type !== "agent") return;
+    d3.select(this).selectAll("path.mark").data(r.a.marks).join("path").attr("class", "mark")
+      .attr("transform", k => "translate(" + x(new Date(k[1])) + "," + mid(r) + ")")
+      .attr("d", k => k[0] === "refused" ? "M0,-6 L6,5 L-6,5 Z" : "M0,-5 A5,5 0 1 1 0,5 A5,5 0 1 1 0,-5 Z")
+      .attr("fill", k => k[0] === "pass" ? "var(--panel)" : "var(--ink)").attr("stroke", k => k[0] === "pass" ? "var(--ink)" : "var(--panel)").attr("stroke-width", 1.6);
+  });
+  ag.append("text").attr("class", r => r.a.state.need ? "who" : "tick").attr("x", right + 14).attr("y", 14).text(r => (r.a.state.need ? "→ " : "") + r.a.state.text);
+  ag.append("text").attr("class", "tick").attr("x", right + 14).attr("y", 28).text(r => r.a.how + " · " + r.a.where + (r.a.live ? "" : " · heard " + dur(r.a.stale_minutes) + " ago"));
+  g.filter(r => r.type === "helper").append("text").attr("class", "tick").attr("x", right + 14).attr("y", 12).text(r => r.hp.state.text + (r.hp.state.at ? " " + clock(r.hp.state.at) : ""));
+  const known = new Set((DATA && DATA.chats || []).map(c => c.id));
+  const WORDS = {work: "working", wait: "waiting for your reply", quiet: "quiet: a step under way, nothing new"};
+  const MARKS = {pass: "the checker passed an answer", sentback: "the checker sent an answer back", refused: "a step was refused"};
+  g.filter(r => r.type !== "group").append("rect").attr("x", 0).attr("y", 0).attr("width", W).attr("height", r => H0[r.type]).attr("fill", "transparent")
+    .style("cursor", r => known.has(r.a.id) ? "pointer" : "default")
+    .on("mousemove", function (ev, r) {
+      const t = x.invert(d3.pointer(ev, svg.node())[0]), a = r.a, lines = [];
+      if (r.type === "helper") lines.push("Helper: " + r.hp.name, r.hp.state.text + (r.hp.state.at ? " " + clock(r.hp.state.at) : ""));
+      else {
+        lines.push(agentName(a), "Asked: " + (a.asked || "(nothing typed)"));
+        if (a.done) lines.push("Finish line: " + a.done);
+        lines.push("Now: " + a.state.text + (a.live ? "" : " (as of " + dur(a.stale_minutes) + " ago)"));
+        if (a.last) lines.push("Last step: " + a.last.what + ", " + clock(a.last.at));
+        const mk = a.marks.find(k => Math.abs(new Date(k[1]) - t) < 60e3), sg = a.segs.find(s => t >= new Date(s[1]) && t <= new Date(s[2]));
+        if (mk) lines.push(clock(mk[1]) + ": " + MARKS[mk[0]] + (mk[2] ? " (" + mk[2] + ")" : ""));
+        else if (sg) lines.push(clock(sg[1]) + " to " + clock(sg[2]) + ": " + WORDS[sg[0]]);
+        if (known.has(a.id)) lines.push("Click to open this chat.");
+      }
+      showTip(ev, lines.join("\n"));
+    })
+    .on("mouseleave", hideTip)
+    .on("click", (ev, r) => { if (known.has(r.a.id)){ hideTip(); stopNow(); location.hash = r.a.id; } });
+}
+function route(){ const at = decodeURIComponent(location.hash.slice(1));
+  at === "now" ? nowView() : at === "jobs" ? jobsList() : at.startsWith("job/") ? openJob(at.slice(4)) : at ? openChat(at) : overview(); }
+addEventListener("hashchange", route);
+$("#navnow").onclick = nowView;
+$("#navchats").onclick = overview;
+$("#navjobs").onclick = jobsList;
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#side").classList.remove("on"); });
+$("#period").onchange = () => { if (!CHAT) overview(); };
+$("#scripts").onchange = () => { if (!CHAT) overview(); };
+(async () => {
+  try { const r = await fetch("/api/overview"); if (!r.ok) throw new Error("records"); DATA = await r.json(); }
+  catch (e) { DATA = {account: "", chats: []};   // the control room reads the chats directly, so it still works when the records do not
+    if (location.hash !== "#now"){ $("#main").innerHTML = '<p class="empty">The records could not be loaded. The Now view still works.</p>'; return; } }
+  $("#who").textContent = DATA.account === "work" ? "work account" : DATA.account === "personal" ? "personal account" : DATA.account;
+  route();
+})();
+</script>
+<script src="bridge.js"></script></body>
+</html>
